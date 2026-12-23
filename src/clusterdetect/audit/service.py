@@ -15,11 +15,18 @@ from typing import Any, TextIO
 
 from clusterdetect.audit.funding import FundingSource, trace
 from clusterdetect.audit.independence import estimate
-from clusterdetect.audit.run import PriceSource, Settings, run_audit, signals_from_rows
+from clusterdetect.audit.run import (
+    PriceSource,
+    Settings,
+    run_audit,
+    signals_from_rows,
+    trades_from_rows,
+)
 
 MAX_WALLETS = 25
 MAX_SIGNALS = 50
-MAX_BODY = 256_000
+MAX_TRADES = 5000
+MAX_BODY = 2_000_000
 ADDRESS = re.compile(r"[1-9A-HJ-NP-Za-km-z]{32,44}")
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 
@@ -70,6 +77,10 @@ async def audit_signals(args: dict[str, Any], sources: Sources) -> dict[str, Any
         raise BadRequest(f"signals must be a list of 1 to {MAX_SIGNALS} items")
     try:
         signals = signals_from_rows(raw)
+        trades = args.get("trades") or []
+        if not isinstance(trades, list) or len(trades) > MAX_TRADES:
+            raise ValueError(f"trades must be a list of at most {MAX_TRADES} items")
+        history = trades_from_rows(trades)
         delay = int(args.get("delay_seconds", 60))
     except (TypeError, ValueError) as exc:
         raise BadRequest(str(exc)) from exc
@@ -80,7 +91,9 @@ async def audit_signals(args: dict[str, Any], sources: Sources) -> dict[str, Any
         _addresses(list(s.wallets), MAX_WALLETS)
     funding, prices = sources()
     try:
-        return await run_audit(signals, funding, prices, settings=Settings(delay=delay))
+        return await run_audit(
+            signals, funding, prices, settings=Settings(delay=delay), history=history
+        )
     finally:
         await _close(funding, prices)
 
@@ -112,6 +125,20 @@ TOOLS: dict[str, tuple[Any, str, dict[str, Any]]] = {
                             "wallets": _WALLETS,
                         },
                         "required": ["token", "timestamp", "wallets"],
+                    },
+                },
+                "trades": {
+                    "type": "array",
+                    "maxItems": MAX_TRADES,
+                    "description": "Past buys of these wallets, needed to see whether they buy in step",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "wallet": {"type": "string"},
+                            "token": {"type": "string"},
+                            "timestamp": {"type": ["integer", "string"]},
+                        },
+                        "required": ["wallet", "token", "timestamp"],
                     },
                 },
                 "delay_seconds": {"type": "integer", "minimum": 0, "maximum": 86400},

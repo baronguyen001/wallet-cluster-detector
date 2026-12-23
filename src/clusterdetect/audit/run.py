@@ -82,6 +82,28 @@ def load_csv(path: str | Path) -> list[Signal]:
         return signals_from_rows(csv.DictReader(f))
 
 
+def trades_from_rows(rows: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Past buys of the watched wallets: wallet, token, timestamp and an optional side."""
+
+    trades = []
+    for number, row in enumerate(rows, 1):
+        try:
+            wallet, token = str(row["wallet"] or "").strip(), str(row["token"] or "").strip()
+            stamp = parse_ts(str(row["timestamp"]))
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
+            raise ValueError(f"trade {number}: {exc!r}") from exc
+        if not wallet or not token:
+            raise ValueError(f"trade {number}: wallet and token are required")
+        side = str(row.get("side") or "buy").strip().lower()
+        trades.append({"wallet": wallet, "token_mint": token, "timestamp": stamp, "side": side})
+    return trades
+
+
+def load_trades(path: str | Path) -> list[dict[str, Any]]:
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        return trades_from_rows(csv.DictReader(f))
+
+
 class GeckoPrices:
     """Historical candles from the free GeckoTerminal API, using the token's deepest pool today."""
 

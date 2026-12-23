@@ -143,6 +143,13 @@ def test_http_api():
             assert c.post("/v1/check-wallets", json={"wallets": W}).json()["at_most"] == 2
             body = {"signals": [{"token": TOKEN, "timestamp": 1100, "wallets": W}]}
             assert c.post("/v1/audit-signals", json=body).json()["signals"] == 1
+            body["trades"] = [
+                {"wallet": w, "token": t, "timestamp": 100 * i}
+                for i, t in enumerate("xyz", 1)
+                for w in W
+            ]
+            assert c.post("/v1/audit-signals", json=body).json()["actors_at_most"] == 1
+            assert c.post("/v1/audit-signals", json={**body, "trades": [{}]}).status_code == 400
             assert c.post("/v1/check-wallets", json={"wallets": []}).status_code == 400
             assert c.post("/v1/check-wallets", json=[]).status_code == 400
             assert c.post("/v1/check-wallets", content="{}").status_code == 415
@@ -165,6 +172,16 @@ def test_cli_audits_a_csv(tmp_path, monkeypatch, capsys):
     out = tmp_path / "r.html"
     assert main(["audit", "--csv", str(f), "--no-prices", "--out", str(out)]) == 0
     assert "at most 2 actors" in out.read_text(encoding="utf-8")
+    trades = tmp_path / "t.csv"
+    lines = [f"{w},{t},{100 * i}" for i, t in enumerate("xyz", 1) for w in W]
+    trades.write_text("wallet,token,timestamp\n" + "\n".join(lines), encoding="utf-8")
+    assert (
+        main(["audit", "--csv", str(f), "--trades", str(trades), "--no-prices", "--out", str(out)])
+        == 0
+    )
+    assert "at most 1 actors" in out.read_text(encoding="utf-8")
+    trades.write_text("wallet,token\na,b\n", encoding="utf-8")
+    assert main(["audit", "--csv", str(f), "--trades", str(trades)]) == 2
     assert main(["audit", "--csv", str(f), "--out", "r.pdf"]) == 2
     assert main(["audit", "--csv", str(tmp_path / "missing.csv")]) == 2
     assert main(["audit"]) == 1

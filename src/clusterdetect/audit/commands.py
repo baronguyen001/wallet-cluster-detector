@@ -10,7 +10,7 @@ from typing import Any
 
 from clusterdetect.audit.funding import PUBLIC_RPC, RpcFundingSource
 from clusterdetect.audit.render import to_html, to_markdown
-from clusterdetect.audit.run import GeckoPrices, Settings, Signal, load_csv, run_audit
+from clusterdetect.audit.run import GeckoPrices, Settings, Signal, load_csv, load_trades, run_audit
 from clusterdetect.audit.service import make_http_server, serve_mcp
 from clusterdetect.config import Config
 
@@ -40,6 +40,7 @@ def add_parsers(sub: Any) -> None:
         "audit", help="count the actors behind past signals and what followers earned"
     )
     p.add_argument("--csv", help="columns: token,timestamp,wallets (wallets separated by ;)")
+    p.add_argument("--trades", help="past buys of those wallets: wallet,token,timestamp")
     p.add_argument("--limit", type=int, default=50, help="newest signals to audit")
     p.add_argument("--delay", type=int, default=60, help="seconds between alert and follower buy")
     p.add_argument(
@@ -90,6 +91,14 @@ async def cmd_audit(args: argparse.Namespace, cfg: Config) -> int:
         print("--cost must be 0 to 100 and --delay cannot be negative")
         return 2
     history: list[dict[str, Any]] = []
+    if args.trades:
+        try:
+            trades = load_trades(args.trades)
+        except (OSError, ValueError) as exc:
+            print(f"cannot read {args.trades}: {exc}")
+            return 2
+    else:
+        trades = []
     if args.csv:
         try:
             signals = sorted(load_csv(args.csv), key=lambda s: s.timestamp, reverse=True)
@@ -99,6 +108,7 @@ async def cmd_audit(args: argparse.Namespace, cfg: Config) -> int:
         signals = signals[: args.limit]
     else:
         signals, history = stored_signals(args.limit)
+    history = history + trades
     if not signals:
         print("No signals to audit. Run a scan first, or pass --csv.")
         return 1

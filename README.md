@@ -13,10 +13,10 @@ An open-source, read-only auditor for wallet signals on Solana. Give it past ale
 [Install](#install) first, then:
 
 ```bash
-clusterdetect audit --csv signals.csv --horizon 1h --horizon 24h --out report.html
+clusterdetect audit --csv signals.csv --trades trades.csv --horizon 1h --horizon 24h --out report.html
 ```
 
-`signals.csv` needs three columns. No API key is required.
+`signals.csv` holds the alerts. `trades.csv` holds past buys of the same wallets (`wallet,token,timestamp`); it is optional, but without it the tool cannot see whether wallets buy in step. No API key is required.
 
 ```csv
 token,timestamp,wallets
@@ -37,7 +37,7 @@ Without `--csv`, it audits the clusters this tool has already stored, using the 
 
 - Acting together is not proof of one owner. Separate bots can react to the same trigger.
 - No link found is not proof of independence.
-- A CSV has no trading history, so only funding is checked. Buying in step needs swaps stored by `clusterdetect fetch` or `scan`.
+- Without `--trades` or stored swaps, only funding is checked, and most active wallets will show as unchecked. `check_wallets` checks funding only.
 - The public RPC cannot walk back through very active wallets. In the pilot it resolved 1% of them. Exchanges and other busy accounts are never used to link wallets.
 - Prices come from the token's deepest pool today, which favours tokens that survived.
 
