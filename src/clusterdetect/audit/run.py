@@ -169,7 +169,7 @@ async def run_audit(
     for signal in signals:
         funders = await trace(funding, signal.wallets, hops=settings.hops)
         first = signal.first_buy_ts or signal.timestamp
-        past = {"exclude_token": signal.token, "before_ts": first}
+        past: dict[str, Any] = {"exclude_token": signal.token, "before_ts": first}
         independence = estimate(
             signal.wallets,
             funders,
@@ -200,7 +200,7 @@ async def run_audit(
                 candles = None
             if candles is not None:
                 for h in settings.horizons:
-                    common = {"horizon": h, "cost_pct": settings.cost_pct, "now": now}
+                    common: dict[str, Any] = {"horizon": h, "cost_pct": settings.cost_pct, "now": now}
                     row["follower"][label(h)] = follow(
                         candles, signal.timestamp, delay=settings.delay, **common
                     ).to_dict()

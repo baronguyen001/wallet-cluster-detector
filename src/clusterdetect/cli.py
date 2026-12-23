@@ -243,8 +243,8 @@ async def _poll_wallets_once(helius: HeliusClient, cfg: Config, sol_price: float
     if not new_sigs:
         return 0
     sig_to_wallets: dict[str, list[str]] = {}
-    for wallet, sigs in new_sigs.items():
-        for sig in sigs:
+    for wallet, fresh in new_sigs.items():
+        for sig in fresh:
             sig_to_wallets.setdefault(sig, []).append(wallet)
     inserted = 0
     all_sigs = list(sig_to_wallets)
