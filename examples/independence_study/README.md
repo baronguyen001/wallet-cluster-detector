@@ -17,10 +17,22 @@ A small check on public data, taken on 23 December 2026. It is a pilot, not a ma
 
 "By chance" shifts each wallet's trades by a random 1 to 10 minutes, 20 times.
 
+**Following did not pay in this sample.** Buying 60 seconds after the signal, with 2% cost per side:
+
+| Who | Held for | Signals | Win rate | Median return (95% interval) |
+| --- | --- | --- | --- | --- |
+| First wallet | 15 min | 99 | 10% | -4.1% (-4.9% to -3.7%) |
+| Follower | 15 min | 89 | 12% | -4.1% (-4.7% to -3.6%) |
+| First wallet | 1 h | 99 | 19% | -4.5% (-5.7% to -3.7%) |
+| Follower | 1 h | 89 | 22% | -5.2% (-6.6% to -3.8%) |
+
+Most of the median loss is the assumed 4% round-trip cost. The first wallet did no better than the follower. Eleven signals had no price soon after the alert and are left out. With 11 linked and 24 unlinked signals, the two groups cannot be compared yet. A first run showed one candle 3,500 times above its neighbours, so single-candle spikes are now dropped.
+
 **Limits.** We looked at buying in step after seeing the funding result. It does not prove common ownership: separate bots can react to the same trigger. The median token has 17 minutes of history, one day was sampled, and the wallets are active traders rather than a real user's watchlist.
 
 ```bash
 python collect.py buys.json
 python analyze.py buys.json study.json
 python chance_check.py buys.json study.json
+python returns.py buys.json study.json returns.json
 ```

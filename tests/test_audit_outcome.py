@@ -47,3 +47,10 @@ def test_summary_and_comparison():
     assert compare(high, low)["verdict"] == "a_better"
     assert compare(low, high)["verdict"] == "b_better"
     assert compare(low, list(low))["verdict"] == "no_clear_difference"
+
+
+def test_one_candle_price_glitch_is_ignored_but_a_real_jump_is_kept():
+    glitch = [candle(60, 1.0), candle(3500, 1.2), candle(3660, 4000.0), candle(3720, 1.2)]
+    assert follow(glitch, 0, **ARGS).net == pytest.approx(0.2)
+    jump = [candle(60, 1.0), candle(3500, 1.2), candle(3660, 40.0), candle(3720, 39.0)]
+    assert follow(jump, 0, **ARGS).net == pytest.approx(39.0)

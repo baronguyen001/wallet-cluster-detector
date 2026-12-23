@@ -22,6 +22,20 @@ class Outcome:
         return asdict(self)
 
 
+def _drop_spikes(rows: list[Candle], factor: float = 10.0) -> list[Candle]:
+    """Remove single candles far above both neighbours. Nobody could have sold at that price."""
+
+    return [
+        c
+        for i, c in enumerate(rows)
+        if not (
+            0 < i < len(rows) - 1
+            and c[4] > factor * rows[i - 1][4]
+            and c[4] > factor * rows[i + 1][4]
+        )
+    ]
+
+
 def follow(
     candles: Sequence[Candle],
     signal_ts: int,
@@ -43,7 +57,7 @@ def follow(
     end = start + horizon
     if now < end:
         return Outcome("pending")
-    rows = sorted((c for c in candles if c[1] > 0 and c[4] > 0), key=lambda c: c[0])
+    rows = _drop_spikes(sorted((c for c in candles if c[1] > 0 and c[4] > 0), key=lambda c: c[0]))
     entry = next((c for c in rows if c[0] >= start), None)
     if entry is None or entry[0] - start > max_entry_wait or entry[0] > end:
         return Outcome("no_entry")

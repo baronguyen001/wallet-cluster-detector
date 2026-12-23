@@ -31,7 +31,7 @@ Without `--csv`, it audits the clusters this tool has already stored, using the 
 | What did followers earn? | Buy at the first price after your delay, sell at each horizon, pay costs on both sides. A token that stopped trading is a total loss. |
 | Is the difference real? | Medians with 95% bootstrap intervals. Below 30 signals per group it says there is not enough data. |
 
-**Pilot result.** In 100 clusters from one day of public data, 16 contained wallets that had already bought 3+ other tokens within 10 seconds of each other. Random timing produces about 1. With the stricter 2-second window the tool uses, it was 11 against 0.1. Method, code and limits: [independence study](examples/independence_study/).
+**Pilot result.** In 100 clusters from one day of public data, 16 contained wallets that had already bought 3+ other tokens within 10 seconds of each other. Random timing produces about 1. With the stricter 2-second window the tool uses, it was 11 against 0.1. After costs, 78% of followers lost money within an hour, and the first wallet did no better. Method, code and limits: [independence study](examples/independence_study/).
 
 ### Limits
 
