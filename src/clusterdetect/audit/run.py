@@ -200,7 +200,11 @@ async def run_audit(
                 candles = None
             if candles is not None:
                 for h in settings.horizons:
-                    common: dict[str, Any] = {"horizon": h, "cost_pct": settings.cost_pct, "now": now}
+                    common: dict[str, Any] = {
+                        "horizon": h,
+                        "cost_pct": settings.cost_pct,
+                        "now": now,
+                    }
                     row["follower"][label(h)] = follow(
                         candles, signal.timestamp, delay=settings.delay, **common
                     ).to_dict()
