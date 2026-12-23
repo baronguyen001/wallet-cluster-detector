@@ -8,6 +8,10 @@ An open-source, read-only auditor for wallet signals on Solana. Give it past ale
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
+[![Watch the 46-second intro video](docs/intro.png)](docs/intro.mp4)
+
+[Watch the 46-second intro](docs/intro.mp4) · [Read the deck](docs/deck.pdf)
+
 ## Audit your signals
 
 [Install](#install) first, then:
