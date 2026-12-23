@@ -1,14 +1,60 @@
 # wallet-cluster-detector
 
-Catch Solana (and now Base) momentum before it trends. Detect when smart-money wallets cluster-buy the same token.
+**Five smart wallets bought the same token. Is that five opinions, or one actor with five wallets?**
+
+An open-source, read-only auditor for wallet signals on Solana. Give it past alerts from any tool and it reports which wallets act together, and what someone following those alerts would have earned after delay and costs.
 
 ![CI](https://github.com/baronguyen001/wallet-cluster-detector/actions/workflows/ci.yml/badge.svg)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-![Anonymized Telegram alert](screenshots/hero_telegram_alert.png)
+## Audit your signals
 
-Single-wallet copy-trading is noisy. A cluster of scored wallets buying the same token inside a short window is a cleaner research signal. This repo is a framework, bring your own watchlist + thresholds.
+[Install](#install) first, then:
+
+```bash
+clusterdetect audit --csv signals.csv --horizon 1h --horizon 24h --out report.html
+```
+
+`signals.csv` needs three columns. No API key is required.
+
+```csv
+token,timestamp,wallets
+<token mint>,2026-12-01T08:30:00Z,<wallet 1>;<wallet 2>;<wallet 3>
+```
+
+Without `--csv`, it audits the clusters this tool has already stored, using the stored swaps as trading history.
+
+| Question | How it is answered |
+| --- | --- |
+| Do these wallets act together? | They bought 3+ other tokens within 2 seconds of each other before the signal, or a private wallet funded both. Funding links come with the transactions that prove them. |
+| What did followers earn? | Buy at the first price after your delay, sell at each horizon, pay costs on both sides. A token that stopped trading is a total loss. |
+| Is the difference real? | Medians with 95% bootstrap intervals. Below 30 signals per group it says there is not enough data. |
+
+**Pilot result.** In 100 clusters from one day of public data, 16 contained wallets that had already bought 3+ other tokens within 10 seconds of each other. Random timing produces about 1. With the stricter 2-second window the tool uses, it was 11 against 0.1. Method, code and limits: [independence study](examples/independence_study/).
+
+### Limits
+
+- Acting together is not proof of one owner. Separate bots can react to the same trigger.
+- No link found is not proof of independence.
+- A CSV has no trading history, so only funding is checked. Buying in step needs swaps stored by `clusterdetect fetch` or `scan`.
+- The public RPC cannot walk back through very active wallets. In the pilot it resolved 1% of them. Exchanges and other busy accounts are never used to link wallets.
+- Prices come from the token's deepest pool today, which favours tokens that survived.
+
+### Use it from code or an AI agent
+
+```bash
+clusterdetect mcp      # MCP server over stdio: check_wallets, audit_signals
+clusterdetect serve    # HTTP on 127.0.0.1:8788: /v1/check-wallets, /v1/audit-signals
+```
+
+Funding lookups use the public Solana RPC, `SOLANA_RPC_URL`, or your Helius key if one is set. Nothing here signs or trades.
+
+## Detect clusters
+
+The rest of this page covers the live detector, which produces signals you can then audit.
+
+![Anonymized Telegram alert](screenshots/hero_telegram_alert.png)
 
 ## 30-second example
 
@@ -66,7 +112,7 @@ Helius free credits are monthly, not daily. This client rotates keys on the `"ma
 
 ## Build your own watchlist
 
-The detector ships dummy wallets only. Use [examples/winner_discovery](examples/winner_discovery/) or paste your own scored list. This is a framework, bring your own watchlist + thresholds.
+The detector ships dummy wallets only. Wallets found by looking back at winners always look good on those same winners, so judge them only on signals that came after you added them. Use [examples/winner_discovery](examples/winner_discovery/) or paste your own scored list. This is a framework, bring your own watchlist + thresholds.
 
 ![Cluster signal vs single wallet](screenshots/cluster_signal_vs_single.png)
 
@@ -150,7 +196,8 @@ clusterdetect calibrate --format json
 ```
 
 `pnl` answers "what did each day look like", `stats` answers "what does the distribution
-look like", and `calibrate` answers "which thresholds would have been worth using".
+look like", and `calibrate` answers "how many clusters would each threshold produce". It does not measure
+profit; use `audit` for that.
 Both new commands take `--format text|json|markdown`.
 
 ## Base / EVM (opt-in)
@@ -193,7 +240,9 @@ pytest -q
 | Tool | Focus | This repo differs by |
 | --- | --- | --- |
 | Birdeye / Solscan tracker | Inspect token or wallet manually | Programmable cluster detection and paper trading |
-| Cielo Finance | Wallet alerts | Open, local, bring-your-own scoring |
+| Cielo Finance | Hosted alerts, including several wallets buying one token | Open code; checks whether those wallets act together and what followers earned |
+| CredLayer | Sybil screening for launchpads | Audits trading signals and their returns |
+| MadeOnSol | Hosted signals with published hit rates | Audits your own signals, from any source |
 | Paid wallet lists | Static source of wallets | Winner-discovery builds your own list from recent public winners |
 
 ## Trawlkit case study

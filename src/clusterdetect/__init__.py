@@ -1,6 +1,6 @@
 """Public API for wallet-cluster-detector."""
 
-__version__ = "0.5.0"
+__version__ = "1.0.0"
 
 from clusterdetect.alert.discord import DiscordAlerter
 from clusterdetect.alert.telegram import TelegramAlerter

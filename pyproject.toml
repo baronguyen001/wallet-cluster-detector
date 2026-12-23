@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "wallet-cluster-detector"
-version = "0.5.0"
-description = "Solana + Base smart-money wallet cluster detector, Helius survival kit, webhook receiver, and paper-trade simulator."
+version = "1.0.0"
+description = "Read-only auditor for Solana wallet signals: which wallets act together, and what followers earned."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"

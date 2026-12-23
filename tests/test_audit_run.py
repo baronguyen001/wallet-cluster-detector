@@ -168,3 +168,19 @@ def test_cli_audits_a_csv(tmp_path, monkeypatch, capsys):
     assert main(["audit", "--csv", str(f), "--out", "r.pdf"]) == 2
     assert main(["audit", "--csv", str(tmp_path / "missing.csv")]) == 2
     assert main(["audit"]) == 1
+
+
+async def test_wallets_with_history_are_checked_even_when_funding_is_not():
+    def buy(wallet, token, ts):
+        return {"wallet": wallet, "token_mint": token, "timestamp": ts, "side": "buy"}
+
+    class Unknown:
+        async def funding(self, wallet):
+            return Funding(wallet, "busy")
+
+    apart = [buy(w, t, 100 * i + 30 * k) for i, t in enumerate("xyz") for k, w in enumerate(W)]
+    together = [buy(w, t, 100 * i) for i, t in enumerate("xyz") for w in W]
+    late = [{**b, "timestamp": b["timestamp"] + 5000} for b in together]
+    for history, group in ((apart, "no_link_found"), (together, "linked"), (late, "unresolved")):
+        report = await run_audit([SIGNAL], Unknown(), None, history=history)
+        assert report["groups"][group] == 1

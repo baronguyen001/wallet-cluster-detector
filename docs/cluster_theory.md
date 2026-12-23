@@ -1,6 +1,6 @@
 # Cluster Theory
 
-Single-wallet alerts are easy to overfit. A cluster asks for independent confirmation:
+Single-wallet alerts are easy to overfit. A cluster asks for confirmation from several wallets (`clusterdetect audit` checks whether they act together):
 
 - Distinct wallets, not repeated buys from one wallet.
 - A short time window.

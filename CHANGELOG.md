@@ -1,5 +1,24 @@
 # Changelog
 
+## v1.0.0 - unreleased
+
+Added
+
+- `clusterdetect audit`: which wallets behind a signal act together, and follower returns after delay and costs. Markdown, HTML or JSON.
+- `clusterdetect mcp` and `clusterdetect serve` for AI agents and other programs.
+- `examples/independence_study`: a reproducible pilot on public data.
+
+Fixed
+
+- Paper trades were opened but never priced or closed. Every scan now settles them.
+- A dead token was closed at its peak price. It is now a total loss.
+- Partial take-profits were ignored, and costs were never charged.
+- USDC and USDT buys had no USD value, and buys of unknown size passed the size filter.
+- Every cluster earned the "wallet score clears the floor" bonus.
+- Two watched wallets in one transaction were stored as one. Old databases migrate on start.
+- A cluster that kept growing was not updated.
+- Winner discovery counted pools and fee accounts as buyers.
+
 ## v0.5.0 - 2026-07-29
 
 - Added **paper-trade quality metrics** (`clusterdetect stats`): win rate, expectancy,

@@ -14,7 +14,7 @@ from typing import Any, Protocol
 import httpx
 
 from clusterdetect.audit.funding import FundingSource, trace
-from clusterdetect.audit.independence import co_trading_links, estimate
+from clusterdetect.audit.independence import co_trading_links, comparable_wallets, estimate
 from clusterdetect.audit.outcome import Candle, compare, follow, summarize
 from clusterdetect.config import GECKO_BASE
 
@@ -147,10 +147,14 @@ async def run_audit(
     for signal in signals:
         funders = await trace(funding, signal.wallets, hops=settings.hops)
         first = signal.first_buy_ts or signal.timestamp
-        links = co_trading_links(
-            signal.wallets, history, exclude_token=signal.token, before_ts=first
+        past = {"exclude_token": signal.token, "before_ts": first}
+        independence = estimate(
+            signal.wallets,
+            funders,
+            hops=settings.hops,
+            extra_links=co_trading_links(signal.wallets, history, **past),
+            comparable=comparable_wallets(signal.wallets, history, **past),
         )
-        independence = estimate(signal.wallets, funders, hops=settings.hops, extra_links=links)
         if independence.shrinks:
             group = "linked"
         elif independence.coverage >= settings.min_coverage:

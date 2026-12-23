@@ -2,7 +2,7 @@
 
 Wallets are joined when evidence links them. ``at_most`` is the number of groups that remain:
 the true number of actors can be lower, because a missing link is not proof of independence.
-Wallets whose funding could not be resolved are listed, so a thin answer looks thin.
+Wallets that could not be checked either way are listed, so a thin answer looks thin.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ class Independence:
 
     @property
     def coverage(self) -> float:
-        """Share of wallets whose funding was resolved or that evidence already links."""
+        """Share of wallets with enough trading history or a resolved funder to be checked."""
 
         return 1 - len(self.unresolved) / self.wallets if self.wallets else 0.0
 
@@ -91,6 +91,26 @@ def funding_links(wallets: Sequence[str], funding: Mapping[str, Funding], hops: 
     return links
 
 
+def comparable_wallets(
+    wallets: Sequence[str],
+    history: Iterable[Mapping[str, Any]],
+    *,
+    exclude_token: str | None = None,
+    before_ts: int | None = None,
+    min_tokens: int = 3,
+) -> set[str]:
+    """Wallets with enough earlier buys for a co-trading check to be able to find anything."""
+
+    tokens: dict[str, set[str]] = {w: set() for w in wallets}
+    for swap in history:
+        wallet, token = swap.get("wallet"), swap.get("token_mint")
+        if wallet not in tokens or not token or token == exclude_token or swap.get("side") != "buy":
+            continue
+        if before_ts is None or int(swap["timestamp"]) < before_ts:
+            tokens[str(wallet)].add(token)
+    return {w for w, seen in tokens.items() if len(seen) >= min_tokens}
+
+
 def co_trading_links(
     wallets: Sequence[str],
     history: Iterable[Mapping[str, Any]],
@@ -129,6 +149,7 @@ def estimate(
     *,
     hops: int = 2,
     extra_links: Sequence[Link] = (),
+    comparable: Iterable[str] = (),
 ) -> Independence:
     wallets = list(dict.fromkeys(wallets))
     links = [*funding_links(wallets, funding, hops), *extra_links]
@@ -145,11 +166,11 @@ def estimate(
     groups: dict[str, list[str]] = {}
     for w in wallets:
         groups.setdefault(root(w), []).append(w)
-    linked = {w for link in links for w in (link.a, link.b)}
+    checked = {w for link in links for w in (link.a, link.b)} | set(comparable)
     return Independence(
         wallets=len(wallets),
         at_most=len(groups),
         groups=sorted(groups.values(), key=len, reverse=True),
         links=links,
-        unresolved=[w for w in wallets if w not in linked and not ancestors(w, funding, hops)],
+        unresolved=[w for w in wallets if w not in checked and not ancestors(w, funding, hops)],
     )

@@ -14,7 +14,7 @@ VERDICTS = {
 GROUPS = {
     "linked": "linked wallets",
     "no_link_found": "no link found",
-    "unresolved": "funding unresolved",
+    "unresolved": "too little data to check",
 }
 
 
@@ -60,7 +60,7 @@ def _method(report: dict[str, Any]) -> str:
     s = report["settings"]
     return (
         f"Followers buy {s['delay']} seconds after the alert and pay {s['cost_pct'] * 100:g}% per side. "
-        "Tokens that stopped trading count as a total loss. Funding is followed up to "
+        "Tokens that stopped trading count as a total loss. Wallets are linked when they bought 3 or more other tokens within 2 seconds of each other before the signal, or when a private wallet funded both. Linked wallets act together; they may still have different owners. Funding is followed up to "
         f"{s['hops']} steps; busy accounts such as exchanges never link wallets. "
         "No link found does not prove that wallets are independent. Research only, not advice."
     )
@@ -91,7 +91,7 @@ SIGNAL_HEAD = [
     "Token",
     "Wallets → actors (at most)",
     "Evidence",
-    "Funding resolved",
+    "Wallets checked",
     "Follower return",
 ]
 
