@@ -16,11 +16,13 @@ from typing import Any
 
 import httpx
 
+from clusterdetect import __version__
 from clusterdetect.alert.discord import DiscordAlerter
 from clusterdetect.alert.telegram import (
     TelegramAlerter,
     format_cluster_alert,
 )
+from clusterdetect.audit import commands as audit_commands
 from clusterdetect.clients.enrichers import Enricher
 from clusterdetect.clients.evm import EvmClient
 from clusterdetect.clients.helius import HeliusClient
@@ -1023,6 +1025,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--format", choices=["json", "dot", "graphml"], default="json")
     p.add_argument("--out", help="output path (default: stdout)")
 
+    audit_commands.add_parsers(sub)
     sub.add_parser("get-chat-id")
     sub.add_parser("doctor")
     p = sub.add_parser("schedule")
@@ -1071,6 +1074,8 @@ async def _async_main(argv: list[str] | None = None) -> int:
         return _cmd_report(args)
     if args.cmd == "graph":
         return _cmd_graph(args)
+    if args.cmd == "audit":
+        return await audit_commands.cmd_audit(args, cfg)
     if args.cmd == "schedule":
         return _cmd_schedule(args)
     parser.print_help()
@@ -1078,6 +1083,9 @@ async def _async_main(argv: list[str] | None = None) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    args = _build_parser().parse_args(argv)
+    if args.cmd in {"serve", "mcp"}:  # these own their event loops
+        return audit_commands.run_service(args, load_config(args.config, args.env), __version__)
     return asyncio.run(_async_main(argv))
 
 
