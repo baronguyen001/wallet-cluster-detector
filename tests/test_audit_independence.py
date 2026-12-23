@@ -80,7 +80,7 @@ def test_co_trading_ignores_the_signal_itself_and_later_trades():
     history = [
         buy(w, t, 100 * i + d)
         for i, t in enumerate("xyz")
-        for w, d in (("a", 0), ("b", 4), ("c", 60))
+        for w, d in (("a", 0), ("b", 1), ("c", 60))
     ]
     history += [buy("a", "SIG", 1000), buy("b", "SIG", 1001)]
     links = co_trading_links(["a", "b", "c"], history, exclude_token="SIG", before_ts=1000)

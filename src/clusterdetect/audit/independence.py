@@ -97,7 +97,7 @@ def co_trading_links(
     *,
     exclude_token: str | None = None,
     before_ts: int | None = None,
-    window_seconds: int = 10,
+    window_seconds: int = 2,
     min_tokens: int = 3,
 ) -> list[Link]:
     """Link wallets that repeatedly bought the same tokens within seconds of each other."""
