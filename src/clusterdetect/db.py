@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS wallets (
 );
 
 CREATE TABLE IF NOT EXISTS swaps (
-    signature TEXT PRIMARY KEY,
+    signature TEXT NOT NULL,
     wallet TEXT NOT NULL,
     timestamp INTEGER NOT NULL,
     side TEXT NOT NULL,
@@ -36,7 +36,8 @@ CREATE TABLE IF NOT EXISTS swaps (
     usd_value REAL,
     source TEXT,
     raw JSON,
-    chain TEXT DEFAULT 'solana'
+    chain TEXT DEFAULT 'solana',
+    PRIMARY KEY (signature, wallet)
 );
 CREATE INDEX IF NOT EXISTS idx_swaps_wallet ON swaps(wallet);
 CREATE INDEX IF NOT EXISTS idx_swaps_token ON swaps(token_mint);
@@ -154,10 +155,36 @@ def _migrate_chain_column(c: sqlite3.Connection) -> None:
     c.execute("CREATE INDEX IF NOT EXISTS idx_clusters_chain ON clusters(chain)")
 
 
+def _migrate_swaps_key(c: sqlite3.Connection) -> None:
+    """v0.5 keyed swaps by signature alone, dropping the second watched wallet in a transaction."""
+
+    info = c.execute("PRAGMA table_info(swaps)").fetchall()
+    if [r["name"] for r in info if r["pk"]] != ["signature"]:
+        return
+    cols = ", ".join(r["name"] for r in info)
+    c.execute("ALTER TABLE swaps RENAME TO swaps_v05")
+    start = SCHEMA.index("CREATE TABLE IF NOT EXISTS swaps")
+    c.execute(SCHEMA[start : SCHEMA.index(";", start)])
+    c.execute(f"INSERT INTO swaps({cols}) SELECT {cols} FROM swaps_v05")
+    c.execute("DROP TABLE swaps_v05")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_swaps_wallet ON swaps(wallet)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_swaps_token ON swaps(token_mint)")
+    c.execute("CREATE INDEX IF NOT EXISTS idx_swaps_ts ON swaps(timestamp)")
+
+
+def _migrate_paper_trades(c: sqlite3.Connection) -> None:
+    cols = [r["name"] for r in c.execute("PRAGMA table_info(paper_trades)").fetchall()]
+    for name, default in (("remaining", 1.0), ("proceeds", 0.0)):
+        if name not in cols:
+            c.execute(f"ALTER TABLE paper_trades ADD COLUMN {name} REAL DEFAULT {default}")
+
+
 def init_db(path: str | Path | None = None) -> None:
     with conn(path) as c:
         c.executescript(SCHEMA)
         _migrate_chain_column(c)
+        _migrate_swaps_key(c)
+        _migrate_paper_trades(c)
 
 
 def upsert_wallet(

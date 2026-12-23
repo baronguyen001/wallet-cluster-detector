@@ -9,6 +9,7 @@ import json
 import logging
 import sys
 import time
+from dataclasses import fields as dataclass_fields
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -27,7 +28,7 @@ from clusterdetect.commentary.gemini import generate_commentary
 from clusterdetect.config import Config, load_config, validate_runtime_config
 from clusterdetect.db import conn, init_db
 from clusterdetect.domain.cluster import Cluster, ClusterDetector, save_clusters
-from clusterdetect.domain.paper_trade import PaperTrader
+from clusterdetect.domain.paper_trade import PaperTrade, PaperTrader
 from clusterdetect.domain.pumpfun import PumpfunGraduation, classify_pumpfun_graduation
 from clusterdetect.domain.reasoner import ClusterScorer
 from clusterdetect.domain.swap_parser import get_sol_price_usd, parse_swap
@@ -239,9 +240,12 @@ async def _poll_wallets_once(helius: HeliusClient, cfg: Config, sol_price: float
 
     if not new_sigs:
         return 0
-    sig_to_wallet = {sig: wallet for wallet, sigs in new_sigs.items() for sig in sigs}
+    sig_to_wallets: dict[str, list[str]] = {}
+    for wallet, sigs in new_sigs.items():
+        for sig in sigs:
+            sig_to_wallets.setdefault(sig, []).append(wallet)
     inserted = 0
-    all_sigs = list(sig_to_wallet)
+    all_sigs = list(sig_to_wallets)
     for i in range(0, len(all_sigs), 100):
         parsed = await helius.parse_transactions(all_sigs[i : i + 100])
         rows_to_insert = []
@@ -249,12 +253,10 @@ async def _poll_wallets_once(helius: HeliusClient, cfg: Config, sol_price: float
             sig = tx.get("signature")
             if not isinstance(sig, str):
                 continue
-            wallet = sig_to_wallet.get(sig)
-            if not wallet:
-                continue
-            swap = parse_swap(tx, wallet, sol_price)
-            if swap:
-                rows_to_insert.append(swap)
+            for wallet in sig_to_wallets.get(sig, []):
+                swap = parse_swap(tx, wallet, sol_price)
+                if swap:
+                    rows_to_insert.append(swap)
         if rows_to_insert:
             with conn() as c:
                 for swap in rows_to_insert:
@@ -281,6 +283,65 @@ async def _poll_wallets_once(helius: HeliusClient, cfg: Config, sol_price: float
     return inserted
 
 
+async def _settle_paper_trades(enricher: Any, *, now: int | None = None) -> int:
+    """Price every open paper trade, apply the exit rules, and return how many closed."""
+
+    now = int(time.time()) if now is None else now
+    with conn() as c:
+        rows = [
+            dict(r) for r in c.execute("SELECT * FROM paper_trades WHERE status='open'").fetchall()
+        ]
+    if not rows:
+        return 0
+    prices = await enricher.dexscreener_tokens_batch(sorted({r["token_mint"] for r in rows}))
+    fields = {f.name for f in dataclass_fields(PaperTrade)}
+    trader = PaperTrader()
+    closed = 0
+    with conn() as c:
+        for mint, info in prices.items():
+            if info.get("price_usd"):
+                c.execute(
+                    """INSERT INTO price_snapshots(token_mint, ts, price_usd, volume_h1,
+                       liquidity_usd, mcap_usd, source) VALUES(?,?,?,?,?,?,'dexscreener')""",
+                    (
+                        mint,
+                        now,
+                        info["price_usd"],
+                        info.get("volume_h1"),
+                        info.get("liquidity_usd"),
+                        info.get("mcap"),
+                    ),
+                )
+        for row in rows:
+            trade = PaperTrade(**{k: v for k, v in row.items() if k in fields})
+            price = (prices.get(trade.token_mint) or {}).get("price_usd")
+            if not price:
+                seen = c.execute(
+                    "SELECT MAX(ts) FROM price_snapshots WHERE token_mint=?", (trade.token_mint,)
+                ).fetchone()[0]
+                if seen and now - seen < trader.dead_grace_hours * 3600:
+                    continue  # priced recently: a failed lookup, not a dead token
+            trader.update(trade, price or None, now=now)
+            closed += trade.status == "closed"
+            c.execute(
+                """UPDATE paper_trades SET status=?, exit_ts=?, exit_price_usd=?, exit_reason=?,
+                   pnl_pct=?, pnl_usd=?, peak_price_usd=?, remaining=?, proceeds=? WHERE id=?""",
+                (
+                    trade.status,
+                    trade.exit_ts,
+                    trade.exit_price_usd,
+                    trade.exit_reason,
+                    trade.pnl_pct,
+                    trade.pnl_usd,
+                    trade.peak_price_usd,
+                    trade.remaining,
+                    trade.proceeds,
+                    row["id"],
+                ),
+            )
+    return closed
+
+
 async def _scan_once(
     cfg: Config,
     *,
@@ -303,6 +364,7 @@ async def _scan_once(
     scorer = ClusterScorer()
     try:
         await helius.load_persisted_credits()
+        await _settle_paper_trades(enricher)
         sol_price = await get_sol_price_usd(helius.client)
         new_swaps = await _poll_wallets_once(helius, cfg, sol_price)
 

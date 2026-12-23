@@ -56,7 +56,7 @@ class ClusterDetector:
             if not token or token in stables:
                 continue
             usd_value = swap.get("usd_value")
-            if usd_value is not None and float(usd_value) < self.min_usd:
+            if self.min_usd > 0 and (usd_value is None or float(usd_value) < self.min_usd):
                 continue
             wallet = swap.get("wallet")
             timestamp = swap.get("timestamp")
@@ -136,7 +136,7 @@ def _cluster_value(cluster: Cluster | dict[str, Any], key: str) -> Any:
 
 
 def save_clusters(clusters: Sequence[Cluster | dict[str, Any]], *, chain: str = "solana") -> int:
-    """Insert new clusters. Skip same-token overlapping clusters for the same chain."""
+    """Insert new clusters. An overlapping cluster for the same token updates the stored row."""
 
     from clusterdetect.db import conn
 
@@ -148,13 +148,27 @@ def save_clusters(clusters: Sequence[Cluster | dict[str, Any]], *, chain: str = 
             first_ts = _cluster_value(cluster, "first_buy_ts")
             last_ts = _cluster_value(cluster, "last_buy_ts")
             existing = c.execute(
-                """SELECT id FROM clusters WHERE token_mint=? AND chain=?
+                """SELECT id, wallet_count FROM clusters WHERE token_mint=? AND chain=?
                    AND first_buy_ts <= ? AND last_buy_ts >= ?""",
                 (token, chain, last_ts, first_ts),
             ).fetchone()
-            if existing:
-                continue
             wallets = _cluster_value(cluster, "wallets")
+            if existing:
+                if _cluster_value(cluster, "wallet_count") > existing["wallet_count"]:
+                    c.execute(
+                        """UPDATE clusters SET first_buy_ts=MIN(first_buy_ts, ?),
+                           last_buy_ts=MAX(last_buy_ts, ?), wallet_count=?, wallets_json=?,
+                           total_usd=? WHERE id=?""",
+                        (
+                            first_ts,
+                            last_ts,
+                            _cluster_value(cluster, "wallet_count"),
+                            json.dumps(wallets),
+                            _cluster_value(cluster, "total_usd"),
+                            existing["id"],
+                        ),
+                    )
+                continue
             c.execute(
                 """INSERT INTO clusters(token_mint, first_buy_ts, last_buy_ts, wallet_count,
                                         wallets_json, total_usd, detected_at, notified, chain)

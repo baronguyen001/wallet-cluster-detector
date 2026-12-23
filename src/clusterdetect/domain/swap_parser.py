@@ -129,6 +129,12 @@ def parse_swap(
         return None
 
     usd_value = sol_amount * sol_price_usd if sol_price_usd and sol_amount else None
+    if usd_value is None:
+        # USDC/USDT leg: the stable amount is the USD value.
+        if side == "buy" and wallet_sent_token != WSOL and sent_is_stable:
+            usd_value = wallet_sent_amt or None
+        elif side == "sell" and wallet_received_token != WSOL and received_is_stable:
+            usd_value = wallet_received_amt or None
     return {
         "signature": tx.get("signature"),
         "wallet": wallet,

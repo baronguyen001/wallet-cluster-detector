@@ -190,7 +190,11 @@ async def find_oldest_buyers(helius: HeliusClient, pool: str) -> list[dict[str, 
             )
         for transfer in tx.get("tokenTransfers") or []:
             candidates.append((transfer.get("toUserAccount"), transfer.get("mint")))
+        signer = tx.get("feePayer")
         for user, mint in candidates:
+            # Transfers also reach pools, fee accounts and airdrop targets. Only the signer bought.
+            if signer and user != signer:
+                continue
             if not user or not mint or mint in STABLES or user == pool or user in seen:
                 continue
             seen.add(user)

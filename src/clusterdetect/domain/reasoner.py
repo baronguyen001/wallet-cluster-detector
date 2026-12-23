@@ -28,6 +28,7 @@ DEFAULT_RUBRIC: dict[str, Any] = {
         "mid_bonus": 7,
         "total_score_high": 9,
         "total_score_bonus": 9,
+        "total_score_ok": 6,
         "total_score_ok_bonus": 4,
         "total_score_low_penalty": -11,
     },
@@ -123,8 +124,8 @@ class ClusterScorer:
         if total_wallet_score >= wallet_rule["total_score_high"]:
             pros.append(f"Combined wallet score is {total_wallet_score}")
             score += wallet_rule["total_score_bonus"]
-        elif total_wallet_score >= cluster.total_wallet_score:
-            pros.append(f"Wallet score clears the configured cluster floor ({total_wallet_score})")
+        elif total_wallet_score >= wallet_rule.get("total_score_ok", 6):
+            pros.append(f"Combined wallet score clears the floor ({total_wallet_score})")
             score += wallet_rule["total_score_ok_bonus"]
         else:
             warns.append(f"Wallet score is light for this setup ({total_wallet_score})")

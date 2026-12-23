@@ -7,7 +7,7 @@ def cluster():
 
 
 def test_paper_trade_hard_stop():
-    trader = PaperTrader()
+    trader = PaperTrader(cost_pct=0)
     trade = trader.open(cluster(), 1.0, ts=0)
     out = trader.update(trade, 0.5, now=60)
     assert out.status == "closed"
@@ -25,13 +25,13 @@ def test_paper_trade_trail_time_dead():
 
     dead = trader.open(cluster(), 1.0, ts=0)
     dead.peak_price_usd = 2.0
-    dead = trader.update(dead, None, now=3601)
+    dead = trader.update(dead, None, now=25 * 3600)
     assert dead.exit_reason == "time_stop_dead"
-    assert dead.exit_price_usd == 2.0
+    assert dead.exit_price_usd == 0.0
 
 
 def test_paper_trade_time_stop():
-    trader = PaperTrader(time_stop_hours=1)
+    trader = PaperTrader(time_stop_hours=1, cost_pct=0)
     trade = trader.open(cluster(), 1.0, ts=0, size_mult=0.5)
     out = trader.update(trade, 1.2, now=4000)
     assert out.exit_reason == "time_stop"
