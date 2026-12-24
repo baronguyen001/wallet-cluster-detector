@@ -54,3 +54,12 @@ def test_one_candle_price_glitch_is_ignored_but_a_real_jump_is_kept():
     assert follow(glitch, 0, **ARGS).net == pytest.approx(0.2)
     jump = [candle(60, 1.0), candle(3500, 1.2), candle(3660, 40.0), candle(3720, 39.0)]
     assert follow(jump, 0, **ARGS).net == pytest.approx(39.0)
+
+
+def test_spike_in_the_last_candle_is_not_a_price_anyone_sold_at():
+    # Seen on 2026-12-24: the pool emptied in the last candle and the token never traded again.
+    held = [candle(60, 1.0), candle(120, 1.2), candle(180, 50.0)]
+    assert follow(held, 0, **ARGS).net == pytest.approx(0.2)
+    assert follow([candle(0, 1.0), [60, 1.0, 50.0, 1.0, 50.0, 1]], 0, **ARGS).status == "no_entry"
+    ordinary = [candle(60, 1.0), candle(120, 1.2), candle(180, 6.0)]
+    assert follow(ordinary, 0, **ARGS).net == pytest.approx(5.0)

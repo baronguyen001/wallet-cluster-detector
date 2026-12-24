@@ -23,15 +23,19 @@ class Outcome:
 
 
 def _drop_spikes(rows: list[Candle], factor: float = 10.0) -> list[Candle]:
-    """Remove single candles far above both neighbours. Nobody could have sold at that price."""
+    """Remove single candles far above both neighbours. Nobody could have sold at that price.
+
+    The last candle has no later neighbour, so it is compared with the one before it only. A real
+    jump in the very last minute is dropped too, which can only understate a return.
+    """
 
     return [
         c
         for i, c in enumerate(rows)
         if not (
-            0 < i < len(rows) - 1
+            i > 0
             and c[4] > factor * rows[i - 1][4]
-            and c[4] > factor * rows[i + 1][4]
+            and (i == len(rows) - 1 or c[4] > factor * rows[i + 1][4])
         )
     ]
 
