@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from clusterdetect.audit.funding import PUBLIC_RPC, RpcFundingSource
+from clusterdetect.audit.funding import PUBLIC_RPC, HeliusFundingSource, RpcFundingSource
 from clusterdetect.audit.render import to_html, to_markdown
 from clusterdetect.audit.run import GeckoPrices, Settings, Signal, load_csv, load_trades, run_audit
 from clusterdetect.audit.service import make_http_server, serve_mcp
@@ -20,7 +20,7 @@ RENDERERS = {".html": to_html, ".md": to_markdown, ".json": lambda r: json.dumps
 def funding_source(cfg: Config) -> RpcFundingSource:
     if cfg.helius_api_keys:
         url = f"https://mainnet.helius-rpc.com/?api-key={cfg.helius_api_keys[0]}"
-        return RpcFundingSource(url, min_interval=0.12)
+        return HeliusFundingSource(url)
     return RpcFundingSource(os.getenv("SOLANA_RPC_URL") or PUBLIC_RPC)
 
 

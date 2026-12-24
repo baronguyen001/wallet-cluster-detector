@@ -42,7 +42,7 @@ Without `--csv`, it audits the clusters this tool has already stored, using the 
 - Acting together is not proof of one owner. Separate bots can react to the same trigger.
 - No link found is not proof of independence.
 - Without `--trades` or stored swaps, only funding is checked, and most active wallets will show as unchecked. `check_wallets` checks funding only.
-- The public RPC cannot walk back through very active wallets. In the pilot it resolved 1% of them. Exchanges and other busy accounts are never used to link wallets.
+- The public RPC cannot walk back through very active wallets. In the pilot it resolved 1% of them. With a Helius key (the free plan is enough) the tool reads the oldest transactions first, and on a second day it found the first funder of 96% of 361 wallets. More than half of those funders were busy accounts, so many wallets still show as unchecked. Exchanges and other busy accounts are never used to link wallets.
 - Prices come from the token's deepest pool today, which favours tokens that survived.
 
 ### Use it from code or an AI agent

@@ -166,3 +166,38 @@ async def test_funding_lookup_accepts_version_1_transactions():
     assert (await source.funding("w")).status == "unknown"
     await source.close()
     assert asked == [1]
+
+
+async def test_helius_source_links_active_wallets_but_never_through_an_exchange():
+    import json
+
+    import httpx
+
+    from clusterdetect.audit.funding import HeliusFundingSource, trace
+
+    funders = {"a": "P", "b": "P", "c": "EX", "d": "EX", "P": "EX", "EX": "Z"}
+    active = {"a", "b", "c", "d", "EX"}  # P is a quiet private wallet
+    traced = []
+
+    def answer(request):
+        body = json.loads(request.content)
+        wallet, options = body["params"]
+        if body["method"] == "getSignaturesForAddress":
+            page = [{"signature": "s"}] * (2 if wallet in active else 1)
+            return httpx.Response(200, json={"result": page})
+        assert options["sortOrder"] == "asc"
+        traced.append(wallet)
+        tx = sol_tx(funders[wallet], wallet, 10**9)
+        tx["transaction"]["signatures"] = ["sig-" + wallet]
+        return httpx.Response(200, json={"result": {"data": [tx]}})
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(answer))
+    source = HeliusFundingSource("https://rpc.example", page_size=2, min_interval=0, client=client)
+    found = await trace(source, ["a", "b", "c", "d"], hops=2)
+    await source.close()
+
+    assert (found["a"].status, found["a"].funder) == ("busy", "P")
+    assert (found["P"].status, found["EX"].status) == ("funded", "busy")
+    links = estimate(["a", "b", "c", "d"], found).links
+    assert [(x.a, x.b, x.via) for x in links] == [("a", "b", "P")]
+    assert "Z" not in traced

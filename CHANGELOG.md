@@ -7,6 +7,7 @@ Added
 - `clusterdetect audit`: which wallets behind a signal act together, and follower returns after delay and costs. Markdown, HTML or JSON.
 - `clusterdetect mcp` and `clusterdetect serve` for AI agents and other programs.
 - `examples/independence_study`: a reproducible pilot on public data.
+- With a Helius key, `audit` finds the first funder of very active wallets too.
 
 Fixed
 

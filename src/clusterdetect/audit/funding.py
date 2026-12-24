@@ -157,6 +157,55 @@ class RpcFundingSource:
         return Funding(wallet, "unknown")
 
 
+class HeliusFundingSource(RpcFundingSource):
+    """Reads a wallet's oldest transactions first, so very active wallets resolve too.
+
+    ``getTransactionsForAddress`` with ascending order is a Helius extension. A busy wallet keeps
+    its funder here, but it still never counts as the shared funder of two other wallets.
+    """
+
+    def __init__(
+        self,
+        rpc_url: str,
+        *,
+        oldest: int = 25,
+        max_pages: int = 5,
+        min_interval: float = 0.22,
+        **kw: Any,
+    ):
+        super().__init__(rpc_url, max_pages=max_pages, min_interval=min_interval, **kw)
+        self.oldest = oldest
+
+    async def _lookup(self, wallet: str) -> Funding:
+        options = {
+            "transactionDetails": "full",
+            "sortOrder": "asc",
+            "limit": self.oldest,
+            "encoding": "jsonParsed",
+            "maxSupportedTransactionVersion": 1,
+        }
+        result = await self._rpc("getTransactionsForAddress", [wallet, options]) or {}
+        for tx in result.get("data") or []:
+            found = find_sol_sender(tx, wallet)
+            if found:
+                status = "busy" if await self._is_busy(wallet) else "funded"
+                signature = tx["transaction"]["signatures"][0]
+                return Funding(wallet, status, found[0], signature, tx.get("blockTime"), found[1])
+        return Funding(wallet, "unknown")
+
+    async def _is_busy(self, wallet: str) -> bool:
+        before: str | None = None
+        for _ in range(self.max_pages):
+            options: dict[str, Any] = {"limit": self.page_size}
+            if before:
+                options["before"] = before
+            page = await self._rpc("getSignaturesForAddress", [wallet, options]) or []
+            if len(page) < self.page_size:
+                return False
+            before = page[-1]["signature"]
+        return True
+
+
 async def trace(
     source: FundingSource, wallets: Iterable[str], *, hops: int = 2
 ) -> dict[str, Funding]:
@@ -165,10 +214,12 @@ async def trace(
     seen: dict[str, Funding] = {}
     level = list(dict.fromkeys(wallets))
     # One level past ``hops`` is only needed to learn whether the last funder is busy.
-    for _ in range(hops + 1):
+    for step in range(hops + 1):
         results = await asyncio.gather(*(source.funding(w) for w in level))
         seen.update({f.wallet: f for f in results})
-        level = list(dict.fromkeys(f.funder for f in results if f.funder and f.funder not in seen))
+        # Nothing above a busy funder can link wallets, so stop there.
+        up = [f.funder for f in results if f.funder and (step == 0 or f.status == "funded")]
+        level = [w for w in dict.fromkeys(up) if w not in seen]
         if not level:
             break
     return seen
