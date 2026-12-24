@@ -384,7 +384,7 @@ class HeliusClient:
     async def get_transaction(self, signature: str) -> dict[str, Any] | None:
         return await self._rpc(
             "getTransaction",
-            [signature, {"maxSupportedTransactionVersion": 0, "encoding": "jsonParsed"}],
+            [signature, {"maxSupportedTransactionVersion": 1, "encoding": "jsonParsed"}],
         )
 
     async def parse_transactions(

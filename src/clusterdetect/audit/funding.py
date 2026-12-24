@@ -146,7 +146,7 @@ class RpcFundingSource:
                 "getTransaction",
                 [
                     item["signature"],
-                    {"maxSupportedTransactionVersion": 0, "encoding": "jsonParsed"},
+                    {"maxSupportedTransactionVersion": 1, "encoding": "jsonParsed"},
                 ],
             )
             found = find_sol_sender(tx, wallet)

@@ -13,6 +13,7 @@ Fixed
 - Paper trades were opened but never priced or closed. Every scan now settles them.
 - A dead token was closed at its peak price. It is now a total loss.
 - `audit` counted a price spike in the last candle before trading stopped as a profit.
+- Wallets with version 1 transactions had no funding result, because the RPC refused the request.
 - Partial take-profits were ignored, and costs were never charged.
 - USDC and USDT buys had no USD value, and buys of unknown size passed the size filter.
 - Every cluster earned the "wallet score clears the floor" bonus.

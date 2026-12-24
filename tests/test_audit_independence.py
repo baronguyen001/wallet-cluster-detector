@@ -142,3 +142,27 @@ async def test_trace_checks_one_level_above_the_last_hop():
             return funded(wallet, f"{wallet}^")
 
     assert set(await trace(Chain(), ["a"], hops=1)) == {"a", "a^"}
+
+
+async def test_funding_lookup_accepts_version_1_transactions():
+    # Since version 1 went live, an RPC refuses the whole request if the client only allows 0.
+    import json
+
+    import httpx
+
+    from clusterdetect.audit.funding import RpcFundingSource
+
+    asked = []
+
+    def answer(request):
+        body = json.loads(request.content)
+        if body["method"] == "getSignaturesForAddress":
+            return httpx.Response(200, json={"result": [{"signature": "s", "err": None}]})
+        asked.append(body["params"][1]["maxSupportedTransactionVersion"])
+        return httpx.Response(200, json={"result": None})
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(answer))
+    source = RpcFundingSource("https://rpc.example", min_interval=0, client=client)
+    assert (await source.funding("w")).status == "unknown"
+    await source.close()
+    assert asked == [1]
