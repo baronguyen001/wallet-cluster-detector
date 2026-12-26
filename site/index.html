@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wallet-cluster-detector: how many buyers are behind a wallet alert?</title>
+<meta name="description" content="Real Solana buys, checked for wallets that act together. See the evidence for each link and what followers would have earned.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23171a35'/><circle cx='5' cy='6' r='2.2' fill='%232a78d6'/><circle cx='11' cy='6' r='2.2' fill='%232a78d6'/><circle cx='8' cy='11.5' r='2.2' fill='%23eb6834'/></svg>">
+</head>
+<body>
+<header class="wrap">
+<p class="name">wallet-cluster-detector</p>
+<h1>8 wallets bought the same token. Is that 8 people?</h1>
+<p>Alert bots count wallets. These are real Solana buys from December 2026. Make a guess, then see which wallets keep moving together.</p>
+</header>
+<main class="wrap">
+<noscript><p>This page needs JavaScript. The method and results are also in the <a href="https://github.com/baronguyen001/wallet-cluster-detector">repository</a>.</p></noscript>
+<section class="board" id="board"></section>
+<h2>Three days of alerts</h2>
+<div class="scroll"><table class="days"><thead><tr><th>Day</th><th class="num">Alerts with linked wallets</th><th class="num">Followers who lost money</th><th class="num">Median after 1 hour</th></tr></thead><tbody id="days"></tbody></table></div>
+<p class="note">A follower buys one minute after the alert and pays an assumed 2% on each side, so about 4 points of the loss are costs. Alerts without a price soon enough are left out. Many tokens and wallets show up on more than one day, so these are not three independent samples.</p>
+<h2>How a link is found</h2>
+<ul>
+<li>Two wallets bought at least 3 other tokens within 2 seconds of each other, before any wallet in the alert bought its token.</li>
+<li>Two wallets got their first SOL from the same address, or one sent it to the other. A shared sender with 5,000 or more transactions is ignored, because it may be an exchange.</li>
+</ul>
+<p>Wallets that act together may still have different owners. Separate bots can react to the same trigger.</p>
+<p>I made these alerts from public trades of trending, new and top Solana tokens. An alert here means three or more active wallets bought the same token. They do not come from a real alert service.</p>
+<h2>Check your own alerts</h2>
+<p>Do you run an alert bot or a signal group? <a href="https://t.me/baronguyen001">Send me a few old alerts on Telegram</a> and I'll try to check them for free. You can also <a href="https://github.com/baronguyen001/wallet-cluster-detector#install">install it and run it yourself</a>.</p>
+</main>
+<footer class="wrap"><p>Built by Baro in Hanoi. <a href="https://github.com/baronguyen001/wallet-cluster-detector">Code and method on GitHub</a>. It only reads public data. Not financial advice.</p></footer>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
