@@ -10,6 +10,8 @@ An open-source, read-only auditor for wallet signals on Solana. Give it past ale
 
 [![Watch the 46-second intro video](docs/intro.png)](docs/intro.mp4)
 
+**[Try it in your browser](https://baronguyen001.github.io/wallet-cluster-detector/)**: guess how many buyers are behind a real alert, then see the evidence.
+
 [Watch the 46-second intro](docs/intro.mp4) · [Read the deck](docs/deck.pdf)
 
 ## Audit your signals
