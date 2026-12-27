@@ -1,0 +1,12 @@
+# Daily measurements
+
+One row per day, measured by the same code each day. The method is in the [README](README.md). Many tokens and wallets show up on more than one day, so the rows are not independent samples.
+
+- In step: alerts where two or more wallets had bought 3+ other tokens within 2 seconds of each other before the alert.
+- Shared funder: alerts where two or more wallets got their first SOL from the same address. Senders with 5,000 or more transactions are ignored.
+- By chance: the same count after shifting each wallet's trades by a random 1 to 10 minutes, averaged over 20 runs.
+- Followers buy 60 seconds after the alert and pay 2% on each side.
+
+| Day | Buys | Tokens | Wallets | Alerts | In step (by chance) | Shared funder (by chance) | Followers priced | Lost money after 1 h | Median after 1 h (95% interval) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-24 | 24,971 | 216 | 9,159 | 100 | 16 (0.0) | not measured | 96 | 73% | -4.3% (-6.2% to -3.3%) |
