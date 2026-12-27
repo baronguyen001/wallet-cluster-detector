@@ -10,3 +10,4 @@ One row per day, measured by the same code each day. The method is in the [READM
 | Day | Buys | Tokens | Wallets | Alerts | In step (by chance) | Shared funder (by chance) | Followers priced | Lost money after 1 h | Median after 1 h (95% interval) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-24 | 24,971 | 216 | 9,159 | 100 | 16 (0.0) | not measured | 96 | 73% | -4.3% (-6.2% to -3.3%) |
+| 2026-12-25 | 25,477 | 206 | 8,366 | 100 | 15 (0.0) | 12 (0.9) | 86 | 78% | -3.9% (-4.4% to -3.3%) |
