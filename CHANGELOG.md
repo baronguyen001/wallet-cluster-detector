@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add a Python SDK for alert checks and historical audits, with an offline bot gate and integration guide.
+
 ## v1.0.0 - unreleased
 
 Added

@@ -51,6 +51,17 @@ Without `--csv`, it audits the clusters this tool has already stored, using the 
 
 ### Use it from code or an AI agent
 
+```python
+from clusterdetect import check_wallets
+
+result = check_wallets(alert["wallets"])
+print(result.verdict, result.evidence)
+if result.should_skip or result.unchecked:
+    return  # inside your bot's alert handler: skip this alert
+```
+
+[Integration guide](docs/integration.md) and [offline bot gate](examples/bot_gate/).
+
 ```bash
 clusterdetect mcp      # MCP server over stdio: check_wallets, audit_signals
 clusterdetect serve    # HTTP on 127.0.0.1:8788: /v1/check-wallets, /v1/audit-signals
