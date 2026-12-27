@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check an alert: who funded these wallets?</title>
+<meta name="description" content="Paste one Solana wallet alert and see who first sent SOL to each wallet.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23171a35'/><circle cx='5' cy='6' r='2.2' fill='%232a78d6'/><circle cx='11' cy='6' r='2.2' fill='%232a78d6'/><circle cx='8' cy='11.5' r='2.2' fill='%23eb6834'/></svg>">
+</head>
+<body>
+<header class="wrap">
+<p class="name">wallet-cluster-detector</p>
+<h1>Who funded the wallets in your alert?</h1>
+<p>Paste one alert. This page looks up who first sent SOL to each wallet and shows which wallets share that trail. It does not check whether they buy in step. <a href="index.html">See real alerts first</a>.</p>
+</header>
+<main class="wrap">
+<noscript><p>This page needs JavaScript. You can also <a href="https://github.com/baronguyen001/wallet-cluster-detector#install">install the tool and run it yourself</a>.</p></noscript>
+<section class="board">
+<label for="alert">Paste one alert</label>
+<textarea id="alert" rows="7" spellcheck="false" autocomplete="off" aria-describedby="found" placeholder="Token: &lt;token mint address&gt;
+&lt;wallet 1 address&gt;
+&lt;wallet 2 address&gt;
+&lt;wallet 3 address&gt;"></textarea>
+<p class="meta" id="found" role="status">Paste at least two wallet addresses.</p>
+<details>
+<summary>Use your own RPC URL</summary>
+<label for="rpc">RPC URL</label>
+<input id="rpc" type="url" autocomplete="off" spellcheck="false" placeholder="https://">
+<p class="note">Kept in this tab only, never saved. The public endpoint api.mainnet-beta.solana.com refuses requests from web pages.</p>
+</details>
+<p class="actions"><button type="button" class="main" id="go" disabled>Check funding</button> <button type="button" id="stop" hidden>Stop</button></p>
+<p class="note">Runs in your browser. The addresses go only to the Solana RPC endpoint. Nothing is stored.</p>
+<p id="status" aria-live="polite"></p>
+</section>
+<section class="board" id="result" hidden></section>
+</main>
+<footer class="wrap"><p>Built by Baro in Hanoi. <a href="https://github.com/baronguyen001/wallet-cluster-detector">Code and method on GitHub</a>. It only reads public data. Not financial advice.</p></footer>
+<script src="config.js"></script>
+<script type="module" src="check.js"></script>
+</body>
+</html>
