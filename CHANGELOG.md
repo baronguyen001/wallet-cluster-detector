@@ -8,6 +8,7 @@ Added
 - `clusterdetect mcp` and `clusterdetect serve` for AI agents and other programs.
 - `examples/independence_study`: a reproducible pilot on public data.
 - With a Helius key, `audit` finds the first funder of very active wallets too.
+- A web page that checks who funded the wallets in one pasted alert, with nothing to install.
 
 Fixed
 

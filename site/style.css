@@ -50,3 +50,11 @@ li{margin-bottom:7px;max-width:66ch}
 .list li button{display:flex;justify-content:space-between;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left}
 .list li button[aria-current=true]{background:#e4e7fb}
 @media(max-width:760px){.bench{grid-template-columns:1fr}.list ul{max-height:230px}.days th{white-space:normal}}
+textarea{font:inherit;color:inherit;width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 11px;resize:vertical;margin:6px 0}
+label[for=alert],label[for=rpc]{display:block;font-weight:600}
+input[type=url]{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin:4px 0 6px}
+summary{cursor:pointer}
+details>summary+label{margin-top:8px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 10px}
+button:disabled{opacity:.55;cursor:default}
+#result{overflow-wrap:anywhere}
