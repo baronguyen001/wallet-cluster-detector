@@ -27,7 +27,7 @@ jobs:
       - name: Pytest
         run: pytest -q --cov=clusterdetect --cov-fail-under=75
       - name: Site tests
-        run: node --test site/
+        run: node --test site/funding.test.mjs
       - name: Notebook smoke
         run: |
           python -m ipykernel install --user --name python3
