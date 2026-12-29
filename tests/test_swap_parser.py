@@ -1,3 +1,5 @@
+import pytest
+
 from clusterdetect.config import USDC, WSOL
 from clusterdetect.domain.swap_parser import _amt, parse_swap
 
@@ -84,3 +86,42 @@ def test_parse_inner_swap_and_non_swap():
     assert parse_swap(tx, WALLET)["token_amount"] == 3
     assert parse_swap({"type": "TRANSFER"}, WALLET) is None
     assert parse_swap(None, WALLET) is None
+
+
+def _pump_tx(token_delta: str, lamports: int) -> dict:
+    """PumpSwap (PUMP_AMM) arrives typed SWAP but without events.swap."""
+
+    return {
+        "type": "SWAP",
+        "source": "PUMP_AMM",
+        "signature": "sig",
+        "timestamp": 100,
+        "events": {},
+        "accountData": [
+            {"account": "W", "nativeBalanceChange": lamports, "tokenBalanceChanges": []},
+            {
+                "account": "W-token-account",
+                "nativeBalanceChange": 0,
+                "tokenBalanceChanges": [
+                    {
+                        "userAccount": "W",
+                        "mint": "Mint111",
+                        "rawTokenAmount": {"tokenAmount": token_delta, "decimals": 6},
+                    }
+                ],
+            },
+        ],
+    }
+
+
+def test_swap_without_events_is_read_from_balance_changes():
+    buy = parse_swap(_pump_tx("392961224", -1_278_785), "W")
+    assert (buy["side"], buy["token_mint"]) == ("buy", "Mint111")
+    assert buy["token_amount"] == pytest.approx(392.961224)
+    assert buy["sol_amount"] == pytest.approx(0.001278785)
+    sell = parse_swap(_pump_tx("-7084338458", 4_149_722), "W")
+    assert (sell["side"], sell["sol_amount"]) == ("sell", pytest.approx(0.004149722))
+
+
+def test_token_change_without_opposite_sol_is_not_a_swap():
+    assert parse_swap(_pump_tx("5000000", 10), "W") is None

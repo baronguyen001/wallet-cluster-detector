@@ -26,6 +26,45 @@ def _amt(item: dict[str, Any]) -> float:
         return 0.0
 
 
+def _swap_from_balances(tx: dict[str, Any], wallet: str) -> dict[str, Any] | None:
+    """Rebuild the swap legs when Helius sends no ``events.swap`` (PumpSwap does this).
+
+    Only the unambiguous case counts: exactly one non-SOL, non-stable token moved for the
+    wallet, and SOL or a stable moved the other way.
+    """
+
+    deltas: dict[str, float] = {}
+    lamports = 0.0
+    for account in tx.get("accountData") or []:
+        if account.get("account") == wallet:
+            lamports += float(account.get("nativeBalanceChange") or 0)
+        for change in account.get("tokenBalanceChanges") or []:
+            if change.get("userAccount") == wallet and change.get("mint"):
+                mint = change["mint"]
+                raw = change.get("rawTokenAmount") or {}
+                signed = float(raw.get("tokenAmount") or 0)
+                deltas[mint] = deltas.get(mint, 0.0) + signed / 10 ** int(raw.get("decimals") or 0)
+
+    tokens = [(m, d) for m, d in deltas.items() if d and m != WSOL and m not in STABLES]
+    if len(tokens) != 1:
+        return None
+    mint, delta = tokens[0]
+    sol = lamports / 1e9 + deltas.get(WSOL, 0.0)
+    stables = [(m, d) for m, d in deltas.items() if m in STABLES and m != WSOL and d * delta < 0]
+    out: dict[str, Any] = {}
+    token_leg = [{"userAccount": wallet, "mint": mint, "tokenAmount": abs(delta)}]
+    out["tokenOutputs" if delta > 0 else "tokenInputs"] = token_leg
+    if stables:
+        other = {"userAccount": wallet, "mint": stables[0][0], "tokenAmount": abs(stables[0][1])}
+        out["tokenInputs" if delta > 0 else "tokenOutputs"] = [other]
+    elif sol * delta < 0:
+        key = "nativeInput" if delta > 0 else "nativeOutput"
+        out[key] = {"account": wallet, "amount": abs(sol) * 1e9}
+    else:
+        return None
+    return out
+
+
 def parse_swap(
     tx: dict[str, Any] | None, wallet: str, sol_price_usd: float | None = None
 ) -> dict[str, Any] | None:
@@ -37,6 +76,8 @@ def parse_swap(
         return None
 
     swap = (tx.get("events") or {}).get("swap")
+    if not swap:
+        swap = _swap_from_balances(tx, wallet)
     if not swap:
         return None
 
