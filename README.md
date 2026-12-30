@@ -60,8 +60,6 @@ Funding lookups use the public Solana RPC, `SOLANA_RPC_URL`, or your Helius key 
 
 The rest of this page covers the live detector, which produces signals you can then audit.
 
-![Anonymized Telegram alert](screenshots/hero_telegram_alert.png)
-
 ## 30-second example
 
 ```python
@@ -114,13 +112,9 @@ flowchart LR
 
 Helius free credits are monthly, not daily. This client rotates keys on the `"max usage reached"` response, opens a 24h circuit when all keys are exhausted, and keeps a local credit counter so loops stop before they become abusive. See [docs/helius_setup.md](docs/helius_setup.md).
 
-![Helius circuit log](screenshots/helius_circuit_log.png)
-
 ## Build your own watchlist
 
 The detector ships dummy wallets only. Wallets found by looking back at winners always look good on those same winners, so judge them only on signals that came after you added them. Use [examples/winner_discovery](examples/winner_discovery/) or paste your own scored list. This is a framework, bring your own watchlist + thresholds.
-
-![Cluster signal vs single wallet](screenshots/cluster_signal_vs_single.png)
 
 ## Install
 
